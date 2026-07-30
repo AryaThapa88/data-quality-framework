@@ -1,0 +1,37 @@
+table: public.orders
+query: "SELECT * FROM public.orders WHERE order_date >= current_date - interval '1 day'"
+
+connector:
+  type: postgres
+  connection_string: "postgresql+psycopg2://user:pass@localhost:5432/analytics"
+
+slack_webhook: null   # or set SLACK_WEBHOOK_URL env var
+
+checks:
+  - type: not_null
+    column: order_id
+    severity: critical
+
+  - type: not_null
+    column: customer_id
+    severity: critical
+
+  - type: unique
+    columns: [order_id]
+    max_duplicate_rate: 0.0
+    severity: critical
+
+  - type: accepted_values
+    column: status
+    values: [placed, confirmed, shipped, delivered, cancelled, refunded]
+    severity: high
+
+  - type: value_range
+    column: gross_amount
+    min_val: 0
+    severity: high
+
+  - type: freshness
+    timestamp_column: created_at
+    max_age_hours: 25
+    severity: critical
